@@ -379,14 +379,14 @@ code {
 
 .main-content {
   position: relative;
-  z-index: 5;
+  z-index: 30;
   flex: 1;
   padding-block: 1rem 2rem;
 }
 
 .site-footer {
   position: relative;
-  z-index: 5;
+  z-index: 2;
   text-align: center;
   padding: 1rem 1rem calc(1rem + var(--safe-bottom));
   color: var(--ink-500);
