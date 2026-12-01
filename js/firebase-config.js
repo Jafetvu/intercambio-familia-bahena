@@ -18,8 +18,8 @@ export const firebaseConfig = {
   appId: '1:195581492216:web:d30337ee3b38046625f40d'
 };
 
-export const ADMIN_UID = 'yN1zc3mOGGcYGNt8oxTgniTNpql2';
-export const ADMIN_AUTH_EMAIL = 'bahenagonzalezjafet@gmail.com';
+export const ADMIN_UID = 'aVY3zI8wdWWPrJmiHfjtyoLqcX23';
+export const ADMIN_AUTH_EMAIL = 'jafet@intercambio-navideno.app';
 export const ADMIN_RESERVED_SLUG = 'jafet';
 export const ADMIN_DISPLAY_NAME = 'Jafet';
 export const AUTH_EMAIL_DOMAIN = 'intercambio-navideno.app';

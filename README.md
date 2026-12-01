@@ -88,7 +88,24 @@ El administrador **no se registra desde la página web**; su cuenta se crea manu
    - **Source**: `Deploy from a branch`
    - **Branch**: `main` y carpeta **`/ (root)`** → **Save**.
 4. En **Firebase Console → Authentication → Settings → Authorized domains**, agrega el dominio de tu GitHub Pages (`<tu-usuario>.github.io`).
-5. En ~1 minuto tu sitio quedará publicado en `https://<tu-usuario>.github.io/<nombre-del-repo>/`. Todas las rutas (`./css/styles.css`, `./js/app.js` y los módulos ES) son relativas y Firebase se importa directamente desde su CDN oficial sin proceso de build ni variables de entorno.
+5. En ~1 minuto tu sitio quedará publicado en `https://jafetvu.github.io/intercambio-familia-bahena/`. Todas las rutas (`./css/styles.css`, `./js/app.js` y los módulos ES) son relativas y Firebase se importa directamente desde su CDN oficial sin proceso de build ni variables de entorno.
+
+### C. Seguridad de la API Key web de Firebase y alerta de GitHub Secret Scanning
+En aplicaciones web estáticas de Firebase, la `apiKey` (`AIza...`) es un identificador público de cliente (cualquier navegador la recibe al cargar la página). La protección real proviene de `firestore.rules` y de restringir esa clave en Google Cloud:
+
+1. Abre **Google Cloud Console → APIs y servicios → Credenciales** para el proyecto `intercambio-jafet`.
+2. Edita la clave de API web (`Browser key (auto created by Firebase)`):
+   - **Restricciones de aplicación → Sitios web (referrers HTTP)** y agrega:
+     - `https://jafetvu.github.io/*`
+     - `https://intercambio-jafet.firebaseapp.com/*`
+     - `http://localhost:*/*` *(opcional, solo si pruebas en local)*
+   - **Restricciones de API → Restringir clave** y selecciona únicamente:
+     - `Identity Toolkit API`
+     - `Token Service API`
+     - `Cloud Firestore API`
+   - Haz clic en **Guardar**.
+3. En **Firebase Console → Authentication → Settings → Authorized domains**, agrega `jafetvu.github.io`.
+4. En tu repositorio de GitHub (**Security → Secret scanning alerts**), abre la alerta de `Google API Key` en `js/firebase-config.js` y ciérrala como **Won't fix** (clave pública de cliente de Firebase, protegida por restricciones de dominio y `firestore.rules`).
 
 > **Prueba local rápida:** ejecuta `npx serve .` en la raíz del repositorio y abre la URL local en tu navegador.
 
