@@ -668,6 +668,7 @@ function bootstrap() {
       try {
         await ensureAdminParticipantProfile(user);
       } catch (error) {
+        console.error('Error al inscribir al administrador:', error);
         showToast(
           `No se pudo inscribir automáticamente la cuenta de administrador: ${error.message}`,
           'error'
