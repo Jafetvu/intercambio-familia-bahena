@@ -1,0 +1,262 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // CONFIGURACIÓN DEL ADMINISTRADOR
+    // Reemplaza este valor con el UID real de la cuenta de "Jafet" creada
+    // manualmente en Firebase Authentication.
+    // =========================================================================
+    function adminUid() {
+      return 'yN1zc3mOGGcYGNt8oxTgniTNpql2';
+    }
+
+    // --- Helpers generales ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == adminUid();
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isDrawOpen() {
+      return !exists(/databases/$(database)/documents/meta/draw)
+        || get(/databases/$(database)/documents/meta/draw).data.status == 'open';
+    }
+
+    function isAssignedGiverFor(ownerUid) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/assignments/$(request.auth.uid))
+        && get(/databases/$(database)/documents/assignments/$(request.auth.uid)).data.receiverUid == ownerUid;
+    }
+
+    function isValidHttpUrl(value) {
+      return value is string
+        && value.size() <= 2000
+        && (value == '' || value.matches('^https?://[^\\s]+$'));
+    }
+
+    function isValidImageBase64(value) {
+      // 200 KB en binario equivale a ~274,000 caracteres en Base64 con cabecera data URI.
+      return value is string
+        && value.size() <= 290000
+        && (value == '' || value.matches('^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function isValidDrawDoc(data) {
+      return data.keys().hasOnly([
+          'status',
+          'drawId',
+          'participantCount',
+          'drawnAt',
+          'updatedAt'
+        ])
+        && data.status in ['open', 'drawn']
+        && data.drawId is string
+        && data.drawId.size() <= 100
+        && data.participantCount is int
+        && data.participantCount >= 0
+        && data.updatedAt is timestamp
+        && (
+          (data.status == 'open'
+            && data.drawId == ''
+            && data.participantCount == 0
+            && data.drawnAt == null)
+          ||
+          (data.status == 'drawn'
+            && data.drawId.size() >= 8
+            && data.participantCount >= 3
+            && data.drawnAt is timestamp)
+        );
+    }
+
+    function isValidParticipantCreate(data) {
+      return data.keys().hasOnly([
+          'name',
+          'normalizedName',
+          'slug',
+          'wishCount',
+          'isAdmin',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 60
+        && data.normalizedName is string
+        && data.normalizedName.size() >= 2
+        && data.normalizedName.size() <= 60
+        && data.slug is string
+        && data.slug.size() >= 2
+        && data.slug.size() <= 60
+        && data.wishCount == 0
+        && data.isAdmin is bool
+        && data.isAdmin == isAdmin()
+        && ((data.slug != 'jafet' && data.normalizedName != 'jafet') || isAdmin())
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWish(slotId, data) {
+      return slotId in ['1', '2', '3', '4', '5']
+        && data.keys().hasOnly([
+          'slot',
+          'name',
+          'description',
+          'imageUrl',
+          'imageBase64',
+          'productUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.slot == slotId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.description is string
+        && data.description.size() <= 500
+        && isValidHttpUrl(data.imageUrl)
+        && isValidImageBase64(data.imageBase64)
+        && isValidHttpUrl(data.productUrl)
+        && (data.imageUrl.size() > 0 || data.imageBase64.size() > 0 || data.productUrl.size() > 0)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(giverUid, data) {
+      return data.keys().hasOnly([
+          'giverUid',
+          'receiverUid',
+          'receiverName',
+          'drawId',
+          'assignedAt'
+        ])
+        && data.giverUid == giverUid
+        && data.receiverUid is string
+        && data.receiverUid.size() > 0
+        && data.receiverUid != giverUid
+        && data.receiverName is string
+        && data.receiverName.size() >= 2
+        && data.receiverName.size() <= 60
+        && data.drawId is string
+        && data.drawId.size() >= 8
+        && data.assignedAt is timestamp;
+    }
+
+    // =========================================================================
+    // 1. Estado del sorteo: meta/draw
+    // =========================================================================
+    match /meta/draw {
+      // Lectura pública únicamente del estado (sin datos personales) para
+      // deshabilitar el formulario de registro cuando el sorteo ya cerró.
+      allow get: if true;
+      allow list: if false;
+
+      // Solo el administrador puede crear, iniciar o reiniciar el sorteo.
+      // No se permite ejecutar el sorteo dos veces seguidas (drawn -> drawn).
+      allow create: if isAdmin() && isValidDrawDoc(request.resource.data);
+      allow update: if isAdmin()
+        && isValidDrawDoc(request.resource.data)
+        && (
+          (resource.data.status == 'open' && request.resource.data.status == 'drawn')
+          ||
+          (resource.data.status == 'drawn' && request.resource.data.status == 'open')
+        );
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 2. Índice único de nombres normalizados: nameIndex/{slug}
+    // =========================================================================
+    match /nameIndex/{slug} {
+      allow get: if isSignedIn();
+      allow list: if false;
+
+      // Solo se reserva un nombre si no existe, el sorteo sigue abierto
+      // y "jafet" queda reservado exclusivamente para el administrador.
+      allow create: if isSignedIn()
+        && isDrawOpen()
+        && slug.size() >= 2
+        && slug.size() <= 60
+        && (slug != 'jafet' || isAdmin())
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+
+      allow update: if false;
+
+      // El administrador puede liberar el nombre al eliminar un participante antes del sorteo.
+      allow delete: if isAdmin() && isDrawOpen() && slug != 'jafet';
+    }
+
+    // =========================================================================
+    // 3. Participantes y sus listas de deseos: participants/{uid}
+    // =========================================================================
+    match /participants/{uid} {
+      // Todos los usuarios autenticados ven la lista de participantes inscritos.
+      allow read: if isSignedIn();
+
+      // Solo puede crearse el propio perfil mientras las inscripciones estén abiertas.
+      allow create: if isOwner(uid)
+        && isDrawOpen()
+        && isValidParticipantCreate(request.resource.data);
+
+      // Cada participante solo puede actualizar su contador de deseos y fecha de actualización.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wishCount', 'updatedAt'])
+        && request.resource.data.wishCount is int
+        && request.resource.data.wishCount >= 0
+        && request.resource.data.wishCount <= 5
+        && request.resource.data.updatedAt is timestamp;
+
+      // Solo el administrador puede eliminar participantes antes del sorteo (excepto a sí mismo).
+      allow delete: if isAdmin() && isDrawOpen() && uid != adminUid();
+
+      // --- Subcolección de deseos (IDs fijos '1'..'5') ---
+      match /wishes/{slotId} {
+        // Solo lee el dueño o quien tiene asignado regalarle tras el sorteo.
+        allow read: if isSignedIn()
+          && (isOwner(uid) || isAssignedGiverFor(uid));
+
+        // El dueño puede crear o editar deseos en slots 1..5 incluso después del sorteo.
+        allow create, update: if isOwner(uid)
+          && exists(/databases/$(database)/documents/participants/$(uid))
+          && isValidWish(slotId, request.resource.data);
+
+        // El dueño puede eliminar sus deseos en cualquier momento.
+        // El administrador solo puede borrarlos al eliminar un participante antes del sorteo.
+        allow delete: if isOwner(uid)
+          || (isAdmin() && isDrawOpen() && uid != adminUid());
+      }
+    }
+
+    // =========================================================================
+    // 4. Asignaciones secretas: assignments/{giverUid}
+    // =========================================================================
+    match /assignments/{giverUid} {
+      // Cada usuario (incluido el administrador) lee ÚNICAMENTE su propia asignación.
+      allow get: if isSignedIn() && request.auth.uid == giverUid;
+      allow list: if false;
+
+      // Solo el administrador crea asignaciones durante un sorteo cuando está abierto.
+      allow create: if isAdmin()
+        && isDrawOpen()
+        && isValidAssignment(giverUid, request.resource.data);
+
+      // Las asignaciones nunca se modifican; solo se borran al reiniciar el sorteo.
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Denegar cualquier otra ruta no especificada explícitamente.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

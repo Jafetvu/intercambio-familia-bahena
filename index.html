@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Organiza tu intercambio navideño: inscríbete, crea tu lista de deseos y descubre a quién le vas a regalar."
+    />
+    <meta name="theme-color" content="#991b1b" />
+    <title>Intercambio Navideño</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+    <!-- Luces navideñas decorativas -->
+    <div class="christmas-lights" aria-hidden="true">
+      <ul class="lights-strand">
+        <li class="bulb bulb--red"></li>
+        <li class="bulb bulb--gold"></li>
+        <li class="bulb bulb--green"></li>
+        <li class="bulb bulb--white"></li>
+        <li class="bulb bulb--red"></li>
+        <li class="bulb bulb--gold"></li>
+        <li class="bulb bulb--green"></li>
+        <li class="bulb bulb--white"></li>
+        <li class="bulb bulb--red"></li>
+        <li class="bulb bulb--gold"></li>
+        <li class="bulb bulb--green"></li>
+        <li class="bulb bulb--white"></li>
+        <li class="bulb bulb--red"></li>
+        <li class="bulb bulb--gold"></li>
+        <li class="bulb bulb--green"></li>
+        <li class="bulb bulb--white"></li>
+      </ul>
+    </div>
+
+    <!-- Nieve animada decorativa -->
+    <div id="snow-container" class="snow-container" aria-hidden="true"></div>
+
+    <!-- Encabezado principal -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+              <rect x="4" y="14" width="28" height="18" rx="3" fill="#dc2626" stroke="#fbbf24" stroke-width="2" />
+              <rect x="2" y="10" width="32" height="6" rx="2" fill="#b91c1c" stroke="#fbbf24" stroke-width="2" />
+              <rect x="16" y="10" width="4" height="22" fill="#fbbf24" />
+              <path d="M18 10C14 10 10 8 10 5.5C10 3.5 11.8 2.5 13.5 3C15.5 3.6 17.2 6.8 18 10Z" fill="#fbbf24" />
+              <path d="M18 10C22 10 26 8 26 5.5C26 3.5 24.2 2.5 22.5 3C20.5 3.6 18.8 6.8 18 10Z" fill="#fde68a" />
+            </svg>
+          </span>
+          <div>
+            <h1 class="brand-title">Intercambio Navideño</h1>
+            <p class="brand-subtitle">Sorteo secreto y lista de deseos</p>
+          </div>
+        </div>
+
+        <div id="user-header-controls" class="user-controls" hidden>
+          <div class="user-pill">
+            <span id="header-user-name" class="user-pill-name"></span>
+            <span id="header-admin-badge" class="badge badge--gold" hidden>Admin</span>
+          </div>
+          <button type="button" id="btn-logout" class="btn btn--outline-light btn--sm">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Notificaciones flotantes accesibles -->
+    <div
+      id="toast-container"
+      class="toast-container"
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+    ></div>
+
+    <main id="main-content" class="container main-content" tabindex="-1">
+      <!-- Aviso si aún no se configura firebase-config.js -->
+      <section
+        id="config-warning"
+        class="card card--gift card--warning"
+        role="alert"
+        hidden
+      >
+        <div class="card-ribbon" aria-hidden="true"></div>
+        <h2 class="section-title">Configuración de Firebase pendiente</h2>
+        <p>
+          Para usar la aplicación, reemplaza los valores de ejemplo en
+          <code>js/firebase-config.js</code> con las credenciales reales de tu proyecto en
+          Firebase y coloca el UID de Jafet tanto en <code>js/firebase-config.js</code> como en
+          <code>firestore.rules</code>.
+        </p>
+        <p class="text-muted">Consulta el archivo <code>README.md</code> para los pasos completos.</p>
+      </section>
+
+      <!-- Estado de carga inicial -->
+      <section id="app-loading" class="loading-screen" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="app-loading-text">Cargando el espíritu navideño…</p>
+      </section>
+
+      <!-- Vista de autenticación (Login / Registro) -->
+      <section id="auth-view" class="auth-section" hidden>
+        <div class="card card--gift auth-card">
+          <div class="card-ribbon" aria-hidden="true"></div>
+          <div class="auth-hero">
+            <h2 class="auth-title">¡Bienvenido al intercambio!</h2>
+            <p class="auth-lead">
+              Inicia sesión o regístrate con tu nombre y un PIN secreto de al menos 6 dígitos.
+            </p>
+          </div>
+
+          <div
+            id="auth-draw-closed-banner"
+            class="alert alert--info"
+            role="status"
+            hidden
+          >
+            <strong>Inscripciones cerradas:</strong> el sorteo ya se realizó. Si ya estás
+            inscrito, inicia sesión para descubrir a quién le regalas.
+          </div>
+
+          <div class="tabs auth-tabs" role="tablist" aria-label="Acceso de participantes">
+            <button
+              type="button"
+              id="tab-login"
+              class="tab-btn is-active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-login"
+            >
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              id="tab-register"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-register"
+            >
+              Registrarme
+            </button>
+          </div>
+
+          <!-- Formulario de inicio de sesión -->
+          <form
+            id="panel-login"
+            class="auth-form"
+            role="tabpanel"
+            aria-labelledby="tab-login"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="login-name" class="form-label">Tu nombre</label>
+              <input
+                type="text"
+                id="login-name"
+                name="name"
+                class="form-input"
+                placeholder="Ej. María López o Jafet"
+                autocomplete="username"
+                maxlength="60"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="login-pin" class="form-label">Tu PIN (mínimo 6 dígitos)</label>
+              <input
+                type="password"
+                id="login-pin"
+                name="pin"
+                class="form-input"
+                minlength="6"
+                maxlength="64"
+                placeholder="••••••"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+
+            <p id="login-error" class="form-error" role="alert" hidden></p>
+
+            <button type="submit" id="btn-login-submit" class="btn btn--primary btn--block">
+              Entrar al intercambio
+            </button>
+          </form>
+
+          <!-- Formulario de registro -->
+          <form
+            id="panel-register"
+            class="auth-form"
+            role="tabpanel"
+            aria-labelledby="tab-register"
+            hidden
+            novalidate
+          >
+            <div class="form-group">
+              <label for="register-name" class="form-label">Tu nombre completo o apodo único</label>
+              <input
+                type="text"
+                id="register-name"
+                name="name"
+                class="form-input"
+                placeholder="Ej. Carlos Mendoza"
+                autocomplete="name"
+                maxlength="60"
+                required
+              />
+              <small class="form-hint">
+                No se permiten nombres duplicados (sin importar mayúsculas, acentos o espacios).
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="register-pin" class="form-label">Crea tu PIN (mínimo 6 dígitos)</label>
+              <input
+                type="password"
+                id="register-pin"
+                name="pin"
+                class="form-input"
+                inputmode="numeric"
+                pattern="[0-9]{6,20}"
+                minlength="6"
+                maxlength="20"
+                placeholder="Solo números, ej. 241225"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="register-pin-confirm" class="form-label">Confirma tu PIN</label>
+              <input
+                type="password"
+                id="register-pin-confirm"
+                name="pinConfirm"
+                class="form-input"
+                inputmode="numeric"
+                pattern="[0-9]{6,20}"
+                minlength="6"
+                maxlength="20"
+                placeholder="Repite tu PIN"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+
+            <p id="register-error" class="form-error" role="alert" hidden></p>
+
+            <button type="submit" id="btn-register-submit" class="btn btn--green btn--block">
+              Unirme al intercambio
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Vista cuando un usuario fue eliminado antes del sorteo y vuelve a iniciar sesión -->
+      <section id="removed-view" class="auth-section" hidden>
+        <div class="card card--gift auth-card">
+          <div class="card-ribbon" aria-hidden="true"></div>
+          <h2 class="section-title">No estás en la lista actual</h2>
+          <p id="removed-view-message" class="auth-lead"></p>
+
+          <form id="reenroll-form" class="auth-form" hidden novalidate>
+            <div class="form-group">
+              <label for="reenroll-name" class="form-label">Confirma tu nombre para volver a inscribirte</label>
+              <input
+                type="text"
+                id="reenroll-name"
+                class="form-input"
+                maxlength="60"
+                required
+              />
+            </div>
+            <p id="reenroll-error" class="form-error" role="alert" hidden></p>
+            <button type="submit" id="btn-reenroll-submit" class="btn btn--green btn--block">
+              Volver a inscribirme
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Panel principal autenticado -->
+      <section id="dashboard-view" class="dashboard" hidden>
+        <!-- Navegación por secciones -->
+        <nav class="dashboard-nav" aria-label="Secciones del intercambio">
+          <div class="nav-tabs" role="tablist" aria-label="Vistas principales">
+            <button
+              type="button"
+              id="nav-draw"
+              class="nav-tab is-active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="section-draw"
+              data-tab="draw"
+            >
+              <span>Mi sorteo</span>
+            </button>
+            <button
+              type="button"
+              id="nav-wishes"
+              class="nav-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="section-wishes"
+              data-tab="wishes"
+            >
+              <span>Mis deseos</span>
+              <span id="nav-wish-badge" class="badge badge--soft">0/5</span>
+            </button>
+            <button
+              type="button"
+              id="nav-participants"
+              class="nav-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="section-participants"
+              data-tab="participants"
+            >
+              <span>Participantes</span>
+              <span id="nav-participants-badge" class="badge badge--soft">0</span>
+            </button>
+            <button
+              type="button"
+              id="nav-admin"
+              class="nav-tab nav-tab--admin"
+              role="tab"
+              aria-selected="false"
+              aria-controls="section-admin"
+              data-tab="admin"
+              hidden
+            >
+              <span>Administrador</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- SECCIÓN 1: MI SORTEO -->
+        <section
+          id="section-draw"
+          class="dashboard-panel"
+          role="tabpanel"
+          aria-labelledby="nav-draw"
+        >
+          <!-- Estado previo al sorteo -->
+          <div id="draw-waiting-box" class="card card--gift waiting-card">
+            <div class="card-ribbon" aria-hidden="true"></div>
+            <div class="waiting-ornament" aria-hidden="true">🎄</div>
+            <h2 class="section-title">¡Ya estás inscrito! Esperando el sorteo</h2>
+            <p class="waiting-text">
+              El administrador aún no ha iniciado el sorteo. Mientras tanto, aprovecha para
+              agregar tus ideas en <strong>Mis deseos</strong> (puedes registrar hasta 5 regalos).
+            </p>
+            <div class="waiting-stats">
+              <div class="stat-chip">
+                <span class="stat-chip-label">Participantes inscritos</span>
+                <strong id="waiting-participant-count" class="stat-chip-value">0</strong>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip-label">Tus deseos listos</span>
+                <strong id="waiting-wish-count" class="stat-chip-value">0/5</strong>
+              </div>
+            </div>
+            <button type="button" id="btn-go-wishes" class="btn btn--green">
+              Preparar mi lista de deseos
+            </button>
+          </div>
+
+          <!-- Estado posterior al sorteo -->
+          <div id="draw-result-box" hidden>
+            <!-- Caja de regalo cerrada -->
+            <div id="gift-unopened" class="card card--gift reveal-stage">
+              <div class="card-ribbon" aria-hidden="true"></div>
+              <h2 class="section-title">¡El sorteo navideño ya se realizó!</h2>
+              <p class="reveal-subtitle">
+                Toca o presiona la caja de regalo para descubrir a quién le vas a regalar este año.
+              </p>
+
+              <div class="gift-box-wrapper">
+                <button
+                  type="button"
+                  id="gift-box-btn"
+                  class="gift-box"
+                  aria-label="Abrir caja de regalo para descubrir a quién le regalo"
+                >
+                  <span class="gift-sparkles" aria-hidden="true">
+                    <span class="sparkle s1">✦</span>
+                    <span class="sparkle s2">★</span>
+                    <span class="sparkle s3">✦</span>
+                    <span class="sparkle s4">★</span>
+                    <span class="sparkle s5">✦</span>
+                    <span class="sparkle s6">★</span>
+                  </span>
+                  <span class="gift-lid" aria-hidden="true">
+                    <span class="gift-bow">
+                      <span class="bow-loop bow-loop--left"></span>
+                      <span class="bow-loop bow-loop--right"></span>
+                      <span class="bow-knot"></span>
+                    </span>
+                    <span class="gift-lid-ribbon"></span>
+                  </span>
+                  <span class="gift-body" aria-hidden="true">
+                    <span class="gift-ribbon-v"></span>
+                    <span class="gift-ribbon-h"></span>
+                    <span class="gift-tag">Abrir</span>
+                  </span>
+                </button>
+              </div>
+
+              <button type="button" id="btn-open-gift-text" class="btn btn--gold">
+                Abrir mi regalo
+              </button>
+            </div>
+
+            <!-- Resultado revelado + lista de deseos de la persona asignada -->
+            <div id="gift-revealed" class="revealed-container" hidden>
+              <div class="card card--gift revealed-hero-card">
+                <div class="card-ribbon" aria-hidden="true"></div>
+                <p class="revealed-eyebrow">Tu amigo secreto es</p>
+                <h2 id="assigned-recipient-name" class="revealed-name"></h2>
+                <p id="assigned-draw-date" class="text-muted"></p>
+                <div class="revealed-actions">
+                  <button
+                    type="button"
+                    id="btn-replay-gift"
+                    class="btn btn--outline btn--sm"
+                  >
+                    Ver animación de nuevo
+                  </button>
+                </div>
+              </div>
+
+              <div class="section-header">
+                <div>
+                  <h3 id="recipient-wishes-heading" class="section-subtitle">
+                    Lista de deseos
+                  </h3>
+                  <p class="text-muted">
+                    Esta lista se actualiza en tiempo real si la persona agrega o edita deseos.
+                  </p>
+                </div>
+              </div>
+
+              <div id="recipient-wishes-loading" class="inline-loading" hidden>
+                <div class="spinner spinner--sm" aria-hidden="true"></div>
+                <span>Cargando lista de deseos…</span>
+              </div>
+
+              <div id="recipient-wishes-empty" class="card empty-state" hidden>
+                <p class="empty-state-title">Todavía no ha agregado deseos</p>
+                <p class="text-muted">
+                  Vuelve más tarde: en cuanto agregue sus ideas de regalo, aparecerán aquí.
+                </p>
+              </div>
+
+              <div id="recipient-wishes-grid" class="wishes-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 2: MIS DESEOS -->
+        <section
+          id="section-wishes"
+          class="dashboard-panel"
+          role="tabpanel"
+          aria-labelledby="nav-wishes"
+          hidden
+        >
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Mi lista de deseos</h2>
+              <p class="text-muted">
+                Solo tú y la persona que te va a regalar podrán ver esta lista. Puedes editarla
+                incluso después del sorteo.
+              </p>
+            </div>
+            <div class="wish-header-actions">
+              <span id="wish-counter" class="counter-pill" aria-live="polite">0/5</span>
+              <button type="button" id="btn-add-wish" class="btn btn--primary">
+                + Agregar deseo
+              </button>
+            </div>
+          </div>
+
+          <div id="my-wishes-limit-banner" class="alert alert--info" role="status" hidden>
+            Has alcanzado el máximo de <strong>5/5 deseos</strong>. Puedes editar o eliminar
+            cualquiera si deseas cambiar tus opciones.
+          </div>
+
+          <div id="my-wishes-empty" class="card empty-state" hidden>
+            <p class="empty-state-title">Tu lista de deseos está vacía</p>
+            <p class="text-muted">
+              Agrega hasta 5 opciones con fotos o enlaces para ayudar a tu amigo secreto a elegir
+              el regalo perfecto.
+            </p>
+          </div>
+
+          <div id="my-wishes-grid" class="wishes-grid"></div>
+        </section>
+
+        <!-- SECCIÓN 3: PARTICIPANTES -->
+        <section
+          id="section-participants"
+          class="dashboard-panel"
+          role="tabpanel"
+          aria-labelledby="nav-participants"
+          hidden
+        >
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Participantes inscritos</h2>
+              <p class="text-muted">Lista actualizada en tiempo real.</p>
+            </div>
+            <span id="participants-draw-status-pill" class="badge badge--green">
+              Inscripciones abiertas
+            </span>
+          </div>
+
+          <ul id="participants-list" class="participants-grid" aria-live="polite"></ul>
+        </section>
+
+        <!-- SECCIÓN 4: PANEL DE ADMINISTRADOR (solo Jafet) -->
+        <section
+          id="section-admin"
+          class="dashboard-panel"
+          role="tabpanel"
+          aria-labelledby="nav-admin"
+          hidden
+        >
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Panel de administrador</h2>
+              <p class="text-muted">
+                Gestiona los participantes y el sorteo. Por privacidad, este panel nunca muestra
+                quién le regala a quién.
+              </p>
+            </div>
+            <span class="badge badge--gold">Administrador · Jafet</span>
+          </div>
+
+          <div class="admin-summary-grid">
+            <div class="card stat-card">
+              <span class="stat-card-label">Participantes inscritos</span>
+              <strong id="admin-stat-total" class="stat-card-value">0</strong>
+            </div>
+            <div class="card stat-card">
+              <span class="stat-card-label">Estado del sorteo</span>
+              <strong id="admin-stat-status" class="stat-card-value stat-card-value--sm">
+                Abierto
+              </strong>
+            </div>
+            <div class="card stat-card">
+              <span class="stat-card-label">Mínimo para sortear</span>
+              <strong class="stat-card-value">3</strong>
+            </div>
+          </div>
+
+          <div class="card card--gift admin-controls-card">
+            <div class="card-ribbon" aria-hidden="true"></div>
+            <h3 class="section-subtitle">Control del sorteo</h3>
+            <p id="admin-draw-hint" class="text-muted"></p>
+            <div class="admin-action-row">
+              <button
+                type="button"
+                id="btn-start-draw"
+                class="btn btn--green"
+                disabled
+              >
+                Iniciar sorteo
+              </button>
+              <button
+                type="button"
+                id="btn-reset-draw"
+                class="btn btn--danger-outline"
+                disabled
+              >
+                Reiniciar sorteo
+              </button>
+            </div>
+          </div>
+
+          <div class="card admin-table-card">
+            <h3 class="section-subtitle">Participantes y conteo de deseos</h3>
+            <p class="text-muted">
+              Solo puedes eliminar participantes antes de iniciar el sorteo.
+            </p>
+            <div id="admin-participants-list" class="admin-participants-list"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>Intercambio Navideño · Hecho con cariño para celebrar juntos</p>
+      </div>
+    </footer>
+
+    <!-- MODAL: Agregar / Editar deseo -->
+    <div
+      id="wish-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wish-modal-title"
+      hidden
+    >
+      <div class="modal-dialog card card--gift">
+        <div class="card-ribbon" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="wish-modal-title" class="section-subtitle">Agregar deseo</h2>
+          <button
+            type="button"
+            id="btn-close-wish-modal"
+            class="icon-btn"
+            aria-label="Cerrar ventana"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form id="wish-form" class="modal-form" novalidate>
+          <div class="form-group">
+            <label for="wish-name" class="form-label">
+              Nombre del deseo <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="text"
+              id="wish-name"
+              class="form-input"
+              maxlength="120"
+              placeholder="Ej. Audífonos Bluetooth, taza navideña, libro..."
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="wish-description" class="form-label">Descripción (opcional)</label>
+            <textarea
+              id="wish-description"
+              class="form-input form-textarea"
+              rows="3"
+              maxlength="500"
+              placeholder="Talla, color preferido, modelo o cualquier detalle útil"
+            ></textarea>
+          </div>
+
+          <div class="alert alert--soft">
+            Incluye <strong>al menos uno</strong> de los siguientes: enlace de imagen, imagen
+            subida desde tu dispositivo o enlace del producto.
+          </div>
+
+          <div class="form-group">
+            <label for="wish-image-url" class="form-label">
+              Opción A: Enlace de una imagen (http/https)
+            </label>
+            <input
+              type="url"
+              id="wish-image-url"
+              class="form-input"
+              placeholder="https://ejemplo.com/foto-regalo.jpg"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="wish-image-file" class="form-label">
+              Opción B: Subir imagen desde tu dispositivo
+            </label>
+            <div class="file-input-row">
+              <input
+                type="file"
+                id="wish-image-file"
+                class="form-file"
+                accept="image/jpeg,image/png,image/webp"
+              />
+              <button
+                type="button"
+                id="btn-clear-uploaded-image"
+                class="btn btn--outline btn--sm"
+                hidden
+              >
+                Quitar imagen subida
+              </button>
+            </div>
+            <small id="wish-image-file-meta" class="form-hint">
+              Se redimensiona y comprime automáticamente en tu navegador (máx. 800 px y 200 KB).
+            </small>
+          </div>
+
+          <!-- Vista previa de imagen antes de guardar -->
+          <div id="wish-preview-wrapper" class="wish-preview-wrapper" hidden>
+            <span class="form-label">Vista previa de la imagen</span>
+            <div id="wish-preview-frame" class="wish-preview-frame">
+              <img id="wish-preview-img" class="wish-preview-img" alt="Vista previa del deseo" />
+              <div id="wish-preview-fallback" class="image-placeholder" hidden>
+                <span class="image-placeholder-icon" aria-hidden="true">🎁</span>
+                <span class="image-placeholder-text">
+                  No se pudo cargar la imagen del enlace. Verifica la URL o sube una foto.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="wish-product-url" class="form-label">
+              Opción C: Enlace del producto (http/https)
+            </label>
+            <input
+              type="url"
+              id="wish-product-url"
+              class="form-input"
+              placeholder="https://tienda.com/mi-regalo"
+            />
+          </div>
+
+          <p id="wish-form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-cancel-wish" class="btn btn--outline">
+              Cancelar
+            </button>
+            <button type="submit" id="btn-save-wish" class="btn btn--primary">
+              Guardar deseo
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Confirmación simple y doble confirmación -->
+    <div
+      id="confirm-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-message"
+      hidden
+    >
+      <div class="modal-dialog modal-dialog--sm card card--gift">
+        <div class="card-ribbon" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="confirm-modal-title" class="section-subtitle">Confirmar acción</h2>
+          <button
+            type="button"
+            id="btn-close-confirm-modal"
+            class="icon-btn"
+            aria-label="Cerrar confirmación"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p id="confirm-modal-message" class="confirm-message"></p>
+
+        <div id="confirm-step2-box" class="form-group" hidden>
+          <label for="confirm-keyword-input" id="confirm-keyword-label" class="form-label">
+            Escribe REINICIAR para confirmar
+          </label>
+          <input
+            type="text"
+            id="confirm-keyword-input"
+            class="form-input"
+            autocomplete="off"
+            placeholder="REINICIAR"
+          />
+          <small id="confirm-step2-hint" class="form-hint"></small>
+        </div>
+
+        <p id="confirm-modal-error" class="form-error" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-confirm-cancel" class="btn btn--outline">
+            Cancelar
+          </button>
+          <button type="button" id="btn-confirm-accept" class="btn btn--primary">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
