@@ -2,12 +2,15 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
       content="Organiza tu intercambio navideño: inscríbete, crea tu lista de deseos y descubre a quién le vas a regalar."
     />
-    <meta name="theme-color" content="#991b1b" />
+    <meta name="theme-color" content="#7f1d1d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>Intercambio Navideño</title>
     <link rel="stylesheet" href="./css/styles.css" />
   </head>
@@ -301,7 +304,13 @@
               aria-controls="section-draw"
               data-tab="draw"
             >
-              <span>Mi sorteo</span>
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1" />
+                <path d="M12 8v13" />
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 8 12 8s2.5-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+              </svg>
+              <span class="nav-tab-label">Mi sorteo</span>
             </button>
             <button
               type="button"
@@ -312,8 +321,11 @@
               aria-controls="section-wishes"
               data-tab="wishes"
             >
-              <span>Mis deseos</span>
-              <span id="nav-wish-badge" class="badge badge--soft">0/5</span>
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+              </svg>
+              <span class="nav-tab-label">Mis deseos</span>
+              <span id="nav-wish-badge" class="badge badge--soft nav-tab-badge">0/5</span>
             </button>
             <button
               type="button"
@@ -324,8 +336,14 @@
               aria-controls="section-participants"
               data-tab="participants"
             >
-              <span>Participantes</span>
-              <span id="nav-participants-badge" class="badge badge--soft">0</span>
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span class="nav-tab-label">Participantes</span>
+              <span id="nav-participants-badge" class="badge badge--soft nav-tab-badge">0</span>
             </button>
             <button
               type="button"
@@ -337,7 +355,10 @@
               data-tab="admin"
               hidden
             >
-              <span>Administrador</span>
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span class="nav-tab-label">Admin<span class="hide-mobile">istrador</span></span>
             </button>
           </div>
         </nav>

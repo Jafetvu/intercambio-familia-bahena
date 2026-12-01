@@ -159,6 +159,7 @@ function showMainScreen(screenName) {
   dom.authView.hidden = screenName !== 'auth';
   dom.removedView.hidden = screenName !== 'removed';
   dom.dashboardView.hidden = screenName !== 'dashboard';
+  document.body.classList.toggle('has-dashboard', screenName === 'dashboard');
 }
 
 function setAuthTab(tab) {
@@ -189,6 +190,10 @@ function switchDashboardTab(tabName) {
 
   for (const [key, panel] of Object.entries(dom.panels)) {
     panel.hidden = key !== tabName;
+  }
+
+  if (window.innerWidth < 640 && window.scrollY > 80) {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 }
 

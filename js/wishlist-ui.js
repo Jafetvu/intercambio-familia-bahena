@@ -2,7 +2,7 @@ import { MAX_WISHES, WISH_SLOTS } from './firebase-config.js';
 import { saveWish, deleteWish } from './firebase-service.js';
 import { compressImageFile } from './image-compressor.js';
 import { formatBytes, validateHttpUrl } from './utils.js';
-import { buildWishCardElement, setButtonBusy, showToast } from './ui-helpers.js';
+import { buildWishCardElement, setButtonBusy, showToast, syncModalBodyLock } from './ui-helpers.js';
 
 /**
  * Controlador de la sección "Mis deseos" y del modal de alta/edición.
@@ -123,11 +123,13 @@ export function createWishlistController({ getCurrentUser, confirmAction }) {
     updateImagePreview();
 
     modal.hidden = false;
+    syncModalBodyLock();
     inputName.focus();
   }
 
   function closeModal() {
     modal.hidden = true;
+    syncModalBodyLock();
     editingWish = null;
     uploadedBase64 = '';
     inputImageFile.value = '';

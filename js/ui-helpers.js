@@ -76,6 +76,14 @@ export function setButtonBusy(button, isBusy, busyText = 'Procesando…') {
 }
 
 /**
+ * Bloquea el scroll de fondo mientras exista al menos un modal abierto (esencial en celulares).
+ */
+export function syncModalBodyLock() {
+  const hasOpenModal = Boolean(document.querySelector('.modal-backdrop:not([hidden])'));
+  document.body.classList.toggle('modal-open', hasOpenModal);
+}
+
+/**
  * Controlador reutilizable de modal de confirmación simple y doble confirmación.
  */
 export function createConfirmModalController() {
@@ -98,6 +106,7 @@ export function createConfirmModalController() {
 
   function close(result) {
     backdrop.hidden = true;
+    syncModalBodyLock();
     errorEl.hidden = true;
     errorEl.textContent = '';
     step2Box.hidden = true;
@@ -217,6 +226,7 @@ export function createConfirmModalController() {
     btnAccept.className = danger ? 'btn btn--primary' : 'btn btn--green';
 
     backdrop.hidden = false;
+    syncModalBodyLock();
     btnCancel.focus();
 
     return new Promise((resolve) => {
